@@ -9,8 +9,8 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@evercoast/three": "2.6.1",
-    "@evercoast/workers": "2.6.1",
+    "@evercoast/three": "2.6.2",
+    "@evercoast/workers": "2.6.2",
     "@mujoco/mujoco": "4.0.0",
     "three": "0.187.0"
   },

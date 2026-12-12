@@ -93,7 +93,7 @@ The optional MJWarp/CUDA example is experimental and has not been validated on N
 
 ## Source checkout
 
-The browser apps use the published [`@evercoast/three`](https://www.npmjs.com/package/@evercoast/three) WebSDK and its matching [`@evercoast/workers`](https://www.npmjs.com/package/@evercoast/workers) decoder workers (2.6.1; the Gaussian frame snapshot API arrived in 2.6.0), pinned in `browser/package.json`. `npm run prepare:vendor` copies them, with Three.js and MuJoCo WASM, into `browser/vendor/` so the apps are served from your own origin.
+The browser apps use the published [`@evercoast/three`](https://www.npmjs.com/package/@evercoast/three) WebSDK and its matching [`@evercoast/workers`](https://www.npmjs.com/package/@evercoast/workers) decoder workers (2.6.2; the Gaussian frame snapshot API arrived in 2.6.0), pinned in `browser/package.json`. `npm run prepare:vendor` copies them, with Three.js and MuJoCo WASM, into `browser/vendor/` so the apps are served from your own origin.
 
 ```sh
 cd browser
