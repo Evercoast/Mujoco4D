@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Volumetric sequence v1",
+  "type": "object",
+  "required": ["version", "type", "duration", "frames"],
+  "properties": {
+    "version": {"const": 1},
+    "type": {"const": "volumetric-sequence"},
+    "duration": {"type": "number", "exclusiveMinimum": 0},
+    "fps": {"type": "string"},
+    "world_from_capture": {
+      "type": "array", "minItems": 4, "maxItems": 4,
+      "items": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}
+    },
+    "frames": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "time", "path"],
+        "properties": {
+          "id": {"type": "integer"},
+          "time": {"type": "number", "minimum": 0},
+          "path": {"type": "string", "minLength": 1},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    }
+  },
+  "$comment": "Runtime validation additionally checks unique IDs, strictly increasing timestamps starting at zero, duration after last frame, an invertible affine transform, and Python path containment."
+}

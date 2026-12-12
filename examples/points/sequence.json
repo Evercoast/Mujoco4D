@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "type": "volumetric-sequence",
+  "fps": "30",
+  "duration": 0.4,
+  "world_from_capture": [
+    [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "frames": [
+    {
+      "id": 0,
+      "time": 0.0,
+      "path": "frame_0000.ply",
+      "sha256": "b72150f6f587d712972753cc784fb2ea378be7e51c45ce050fa199412ecb938c"
+    },
+    {
+      "id": 1,
+      "time": 0.03333333333333333,
+      "path": "frame_0001.ply",
+      "sha256": "2ba73bb181e6d1fccbc8d2dae0bfac223f408955feaa8e4dbbb8a2f4a881d9bd"
+    },
+    {
+      "id": 2,
+      "time": 0.06666666666666667,
+      "path": "frame_0002.ply",
+      "sha256": "9eac7e112c1adbf6de069c9ebbd9a73d1dbcdde12e4523ac20a36c559b490538"
+    },
+    {
+      "id": 3,
+      "time": 0.1,
+      "path": "frame_0003.ply",
+      "sha256": "d413b6375b0c70ae6a0af1462e3b808791d5e806e44dcd1b7cd660d114d2f8bd"
+    },
+    {
+      "id": 4,
+      "time": 0.13333333333333333,
+      "path": "frame_0004.ply",
+      "sha256": "c190c057a881c4f9bde87f043acf41b1c7a3e3fae02d0664f2f0ee8e2d5cc5c9"
+    },
+    {
+      "id": 5,
+      "time": 0.16666666666666666,
+      "path": "frame_0005.ply",
+      "sha256": "5c6cf3cc033a2a871e99ae857c0d5d00daa660c2845b20b2632c34102a5ccca8"
+    },
+    {
+      "id": 6,
+      "time": 0.2,
+      "path": "frame_0006.ply",
+      "sha256": "50480a96537ccbdd4d0d1fb28c40ae52c8b0a2b11db0f46bbf84e7ce4f42c0f6"
+    },
+    {
+      "id": 7,
+      "time": 0.23333333333333334,
+      "path": "frame_0007.ply",
+      "sha256": "63c011a3d0c851f604375456f67a27b89c996d9176c7c52f48507456aa3a55cc"
+    },
+    {
+      "id": 8,
+      "time": 0.26666666666666666,
+      "path": "frame_0008.ply",
+      "sha256": "01a80865931318dab5a04252eec4aed6557b0ff2f12d035918953d7f36830ada"
+    },
+    {
+      "id": 9,
+      "time": 0.3,
+      "path": "frame_0009.ply",
+      "sha256": "3a7312a1ed47ac13d8734132010e31fa9697e19c7502afd6ce77a832e71ea2ac"
+    },
+    {
+      "id": 10,
+      "time": 0.3333333333333333,
+      "path": "frame_0010.ply",
+      "sha256": "ce224b1418a1da0fd154d60043efec0730e6d3ec161ad5cde2bc277d7fb64566"
+    },
+    {
+      "id": 11,
+      "time": 0.36666666666666664,
+      "path": "frame_0011.ply",
+      "sha256": "13676c44160753c43d3ac025d0324022cc587d482315cc7a3dfbbc75ae098774"
+    }
+  ],
+  "coordinates": "source coordinates; set world_from_capture to metres, MuJoCo Z-up"
+}

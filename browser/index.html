@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Evercoast · MuJoCo capture workbench</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.module.js" } }
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="evercoast-logo.svg" alt="Evercoast logo" /><strong
+          >Evercoast</strong
+        >
+      </div>
+      <h1>MuJoCo capture workbench</h1>
+      <a href="camera.html">Camera observations</a>
+    </header>
+    <main>
+      <section class="viewport">
+        <canvas
+          id="canvas"
+          aria-label="MuJoCo scene and volumetric capture"
+        ></canvas>
+        <div id="status" role="status">Initializing MuJoCo</div>
+        <div class="transport">
+          <button id="play" disabled>Play</button
+          ><button id="step" disabled>Next frame</button
+          ><button id="reset">Reset</button
+          ><input
+            id="timeline"
+            type="range"
+            min="0"
+            max="1"
+            step=".001"
+            value="0"
+            aria-label="Capture time"
+          /><output id="time">0.000 s</output>
+        </div>
+      </section>
+      <aside>
+        <fieldset>
+          <legend>Capture source</legend>
+          <label
+            >ECZ URL<input
+              id="eczUrl"
+              type="url"
+              placeholder="https://…/capture.ecz" /></label
+          ><label
+            >Decoder worker root<input
+              id="workerRoot"
+              value="./vendor/workers/" /></label
+          ><button id="loadEcz">Load ECZ</button
+          ><label
+            >PLY / vframe files<input
+              id="plyFiles"
+              type="file"
+              accept=".ply,.vframe"
+              multiple /></label
+          ><label
+            >Frame rate<input
+              id="fps"
+              type="number"
+              min=".001"
+              step=".001"
+              value="30" /></label
+          ><label
+            >Sequence manifest URL<input
+              id="manifestUrl"
+              value="../examples/gaussians/sequence.json" /></label
+          ><button id="loadManifest">Load manifest</button
+          ><button id="loadDemo">Load sample sequence</button>
+        </fieldset>
+        <fieldset>
+          <legend>Capture placement</legend>
+          <label
+            >Source up axis<select id="up">
+              <option value="z">Z</option>
+              <option value="y">Y</option>
+            </select></label
+          ><label
+            >Scale to metres<input
+              id="scale"
+              type="number"
+              min=".000001"
+              step=".01"
+              value="1"
+          /></label>
+          <div class="xyz">
+            <label>X<input id="tx" type="number" value="0" step=".1" /></label
+            ><label>Y<input id="ty" type="number" value="0" step=".1" /></label
+            ><label>Z<input id="tz" type="number" value="0" step=".1" /></label>
+          </div>
+          <button id="exportManifest">Export placement manifest</button>
+        </fieldset>
+        <fieldset>
+          <legend>MuJoCo model</legend>
+          <label
+            >Model folder<input
+              id="modelFiles"
+              type="file"
+              webkitdirectory
+              multiple /></label
+          ><label
+            >XML entry<select id="modelEntry">
+              <option>Choose a folder</option>
+            </select></label
+          ><button id="loadModel">Load model</button
+          ><label
+            >Actuator controls (JSON array)<input
+              id="controls"
+              value="[0]" /></label
+          ><button id="applyControls">Apply controls and reset</button>
+        </fieldset>
+        <fieldset>
+          <legend>Camera</legend>
+          <label
+            >View<select id="camera">
+              <option value="orbit">Orbit</option>
+            </select></label
+          ><button id="saveRgb">Save RGB + metadata</button
+          ><button id="saveFrame">Export ECZ frame</button>
+        </fieldset>
+        <dl>
+          <dt>Source frame</dt>
+          <dd id="frame">—</dd>
+          <dt>Primitives</dt>
+          <dd id="count">—</dd>
+          <dt>Simulation time</dt>
+          <dd id="simTime">0.000 s</dd>
+          <dt>Capture format</dt>
+          <dd id="format">—</dd>
+        </dl>
+        <p class="note">
+          Capture geometry is visual-only. Contacts use the MuJoCo model. PLY
+          and normalized ECZ frames preserve spherical harmonics through degree
+          3.
+        </p>
+        <p id="error" role="alert"></p>
+      </aside>
+    </main>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

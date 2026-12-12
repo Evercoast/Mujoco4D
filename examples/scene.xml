@@ -1,0 +1,11 @@
+<mujoco model="capture-camera-example"><option timestep="0.002" gravity="0 0 -9.81"/>
+<visual><global offwidth="1280" offheight="720"/></visual>
+<worldbody><light pos="0 -2 4"/><camera name="front" pos="0 -4 1.4" xyaxes="1 0 0 0 0 1" fovy="45"/>
+<camera name="side" pos="4 0 1.4" xyaxes="0 1 0 0 0 1" fovy="45"/>
+<geom type="plane" size="5 5 .1" rgba=".18 .18 .18 1"/>
+<body name="occluder" pos=".5 -.5 .7"><geom type="box" size=".12 .12 .7" rgba=".5 .5 .5 1"/></body>
+<body pos="1 0 .2"><geom type="cylinder" size=".15 .2"/>
+<body pos="0 0 .2"><joint name="shoulder" type="hinge" axis="0 1 0" damping="2" range="-1 1"/>
+<geom type="capsule" fromto="0 0 0 0 0 .7" size=".06" rgba=".7 .7 .7 1"/></body></body>
+<body name="box" pos="1.6 0 1.5"><freejoint/><geom type="box" size=".12 .12 .12" mass=".2" rgba=".6 .6 .6 1"/></body>
+</worldbody><actuator><position joint="shoulder" kp="30" ctrlrange="-1 1"/></actuator></mujoco>

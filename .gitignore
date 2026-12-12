@@ -1,0 +1,12 @@
+.venv/
+.pytest_cache/
+.ruff_cache/
+MUJOCO_LOG.TXT
+.DS_Store
+*.egg-info/
+__pycache__/
+build/
+dist/
+output/
+browser/vendor/
+browser/node_modules/
