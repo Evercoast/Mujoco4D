@@ -1,5 +1,32 @@
 import * as THREE from "three";
+import { NodeMaterial, PointsNodeMaterial } from "three/webgpu";
+import {
+  Discard,
+  Fn,
+  If,
+  abs,
+  attribute,
+  cameraProjectionMatrix,
+  dot,
+  exp,
+  float,
+  length,
+  max,
+  min,
+  modelViewMatrix,
+  normalize,
+  positionGeometry,
+  select,
+  sqrt,
+  sRGBTransferEOTF,
+  uniform,
+  varyingProperty,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
 import { splatColor } from "./sh.js";
+// GLSL splat material for WebGLRenderer.
 const vertexShader = `
 attribute vec3 centre; attribute vec3 covA; attribute vec3 covB; attribute vec4 rgba;
 uniform vec2 viewport; varying vec2 local; varying vec4 tint;
@@ -18,8 +45,78 @@ void main(){
  clip.xy+=2.*offset/viewport*clip.w;gl_Position=clip;tint=rgba;
 }`;
 const fragmentShader = `varying vec2 local;varying vec4 tint;void main(){float r=dot(local,local);if(r>9.)discard;gl_FragColor=vec4(tint.rgb,min(.999,tint.a*exp(-.5*r)));}`;
+// The same splat projection as a node material for WebGPURenderer.
+function splatNodeMaterial(viewport) {
+  const local = varyingProperty("vec2", "vLocal"),
+    tint = varyingProperty("vec4", "vTint");
+  const material = new NodeMaterial();
+  material.vertexNode = Fn(() => {
+    const c = modelViewMatrix.mul(vec4(attribute("centre", "vec3"), 1)).toVar();
+    const clip = vec4(2, 2, 2, 1).toVar();
+    local.assign(vec2(100));
+    tint.assign(vec4(0));
+    If(c.z.lessThan(-0.001), () => {
+      const z = c.z.negate();
+      const f = viewport
+        .mul(0.5)
+        .mul(
+          vec2(
+            cameraProjectionMatrix.element(0).x,
+            cameraProjectionMatrix.element(1).y
+          )
+        );
+      const covA = attribute("covA", "vec3"),
+        covB = attribute("covB", "vec3");
+      const jx = vec3(f.x.div(z), 0, f.x.mul(c.x).div(z.mul(z))),
+        jy = vec3(0, f.y.div(z), f.y.mul(c.y).div(z.mul(z)));
+      // u = Rᵀ·jx and v = Rᵀ·jy, so uᵀΣu = jxᵀ(RΣRᵀ)jx without a mat3.
+      const col = (i) => modelViewMatrix.element(i).xyz;
+      const u = vec3(dot(col(0), jx), dot(col(1), jx), dot(col(2), jx)),
+        v = vec3(dot(col(0), jy), dot(col(1), jy), dot(col(2), jy));
+      const sigma = (w) =>
+        vec3(
+          dot(covA, w),
+          dot(vec3(covA.y, covB.x, covB.y), w),
+          dot(vec3(covA.z, covB.y, covB.z), w)
+        );
+      const a = dot(u, sigma(u)).add(0.3),
+        b = dot(u, sigma(v)),
+        d = dot(v, sigma(v)).add(0.3);
+      const mid = a.add(d).mul(0.5),
+        rad = length(vec2(a.sub(d).mul(0.5), b));
+      const l1 = max(mid.add(rad), 0.01),
+        l2 = max(mid.sub(rad), 0.01);
+      const axis = select(
+        abs(b).greaterThan(1e-6),
+        normalize(vec2(b, l1.sub(a))),
+        select(a.greaterThanEqual(d), vec2(1, 0), vec2(0, 1))
+      );
+      const l = positionGeometry.xy.mul(3);
+      const offset = axis
+        .mul(l.x.mul(sqrt(l1)))
+        .add(vec2(axis.y.negate(), axis.x).mul(l.y.mul(sqrt(l2))));
+      const p = cameraProjectionMatrix.mul(c);
+      clip.assign(vec4(p.xy.add(offset.mul(2).div(viewport).mul(p.w)), p.zw));
+      local.assign(l);
+      tint.assign(attribute("rgba", "vec4"));
+    });
+    return clip;
+  })();
+  // WebGPURenderer blends in linear space and encodes sRGB on output; the GLSL path writes colours as-is.
+  material.fragmentNode = Fn(() => {
+    const r = dot(local, local);
+    Discard(r.greaterThan(9));
+    return vec4(
+      sRGBTransferEOTF(tint.rgb),
+      min(float(0.999), tint.a.mul(exp(r.mul(-0.5))))
+    );
+  })();
+  return material;
+}
 export class CaptureView {
-  constructor() {
+  constructor({ webgpu = false } = {}) {
+    this.webgpu = webgpu;
+    this.viewport = new THREE.Vector2(1, 1);
     this.group = new THREE.Group();
     this.object = null;
     this.frame = null;
@@ -54,10 +151,14 @@ export class CaptureView {
           )
         );
       geometry.instanceCount = frame.count;
-      material = new THREE.ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        uniforms: { viewport: { value: new THREE.Vector2(1, 1) } },
+      material = this.webgpu
+        ? splatNodeMaterial(uniform(this.viewport))
+        : new THREE.ShaderMaterial({
+            vertexShader,
+            fragmentShader,
+            uniforms: { viewport: { value: this.viewport } },
+          });
+      Object.assign(material, {
         transparent: true,
         depthWrite: false,
         depthTest: true,
@@ -78,6 +179,32 @@ export class CaptureView {
           side: THREE.DoubleSide,
         });
         this.object = new THREE.Mesh(g, material);
+      } else if (this.webgpu) {
+        // WebGPU draws THREE.Points one pixel wide, so sized points are instanced quads.
+        g.dispose();
+        const geometry = new THREE.InstancedBufferGeometry();
+        geometry.setAttribute(
+          "position",
+          new THREE.Float32BufferAttribute(
+            [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0],
+            3
+          )
+        );
+        geometry.setIndex([0, 1, 2, 0, 2, 3]);
+        geometry.setAttribute(
+          "centre",
+          new THREE.InstancedBufferAttribute(frame.positions, 3)
+        );
+        geometry.setAttribute(
+          "rgba",
+          new THREE.InstancedBufferAttribute(frame.rgba, 4)
+        );
+        geometry.instanceCount = frame.count;
+        material = new PointsNodeMaterial({ size: 0.01, sizeAttenuation: true });
+        material.positionNode = attribute("centre", "vec3");
+        material.colorNode = attribute("rgba", "vec4");
+        this.object = new THREE.Mesh(geometry, material);
+        this.object.frustumCulled = false;
       } else {
         material = new THREE.PointsMaterial({
           size: 0.01,
@@ -91,7 +218,7 @@ export class CaptureView {
   }
   update(camera, renderer) {
     if (this.frame?.kind !== "gaussians") return;
-    renderer.getDrawingBufferSize(this.object.material.uniforms.viewport.value);
+    renderer.getDrawingBufferSize(this.viewport);
     this.group.updateMatrixWorld(true);
     camera.updateMatrixWorld();
     const matrix = new THREE.Matrix4().multiplyMatrices(

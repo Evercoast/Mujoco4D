@@ -32,6 +32,8 @@ await rm(new URL("workers/", vendor), { recursive: true, force: true });
 for (const [source, target] of [
   ["three/build/three.module.js", "three.module.js"],
   ["three/build/three.core.js", "three.core.js"],
+  ["three/build/three.webgpu.js", "three.webgpu.js"],
+  ["three/build/three.tsl.js", "three.tsl.js"],
   ["three/examples/jsm/controls/OrbitControls.js", "OrbitControls.js"],
   ["three/LICENSE", "THREE-LICENSE"],
   ["@mujoco/mujoco/mujoco.js", "mujoco.js"],

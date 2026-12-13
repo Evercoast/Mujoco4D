@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { WebGPURenderer } from "three/webgpu";
 import { OrbitControls } from "../vendor/OrbitControls.js";
 import { PlySequence } from "./sequence.js";
 import { CaptureView } from "./capture-view.js";
@@ -6,11 +7,37 @@ import { Physics } from "./physics.js";
 import { WebSdkCapture } from "./websdk.js";
 import { exportEczFrame } from "./ecz-export.js";
 const $ = (id) => document.getElementById(id);
-const renderer = new THREE.WebGLRenderer({
-  canvas: $("canvas"),
-  antialias: true,
-  preserveDrawingBuffer: true,
-});
+// WebGPU by default. The WebSDK only plays content on WebGPURenderer's WebGPU backend, not its WebGL 2
+// fallback, so without a WebGPU adapter use WebGLRenderer. ?renderer=webgl forces it, e.g. for voxel ECZ content.
+async function createRenderer() {
+  let canvas = $("canvas");
+  if (new URLSearchParams(location.search).get("renderer") !== "webgl") {
+    const adapter = await navigator.gpu?.requestAdapter().catch(() => null);
+    // A fallback adapter is software rendering (e.g. SwiftShader), slower than WebGL and unreliable headless.
+    if (adapter && !(adapter.info?.isFallbackAdapter ?? adapter.isFallbackAdapter)) {
+      const webgpu = new WebGPURenderer({ canvas, antialias: true });
+      try {
+        await webgpu.init();
+        if (webgpu.backend.isWebGPUBackend) return webgpu;
+      } catch (e) {
+        console.warn("WebGPU initialisation failed; using WebGL", e);
+      }
+      webgpu.dispose();
+      // A fresh canvas, as the failed attempt may hold a context on this one.
+      const fresh = canvas.cloneNode();
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+    }
+  }
+  return new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+}
+const renderer = await createRenderer();
+const backend = renderer.isWebGPURenderer ? "webgpu" : "webgl2";
+$("renderer").textContent = backend === "webgpu" ? "WebGPU" : "WebGL 2";
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
@@ -25,7 +52,7 @@ camera.position.set(3, -5, 2.5);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.target.set(0, 0, 1);
 orbit.update();
-const captureView = new CaptureView();
+const captureView = new CaptureView({ webgpu: renderer.isWebGPURenderer });
 scene.add(captureView.group);
 const physics = new Physics();
 scene.add(physics.group);
@@ -218,6 +245,7 @@ function cameraMetadata() {
     world_from_capture: (sdk?.mesh ?? captureView.group).matrix.elements,
     storage: "column-major",
     renderer: sdk ? "Evercoast WebSDK" : "open PLY preview, SH degree 0",
+    renderer_backend: backend,
     observation: "RGB only; no metric depth claim for this browser export",
   };
 }
@@ -341,11 +369,11 @@ $("exportManifest").onclick = action(() => {
   );
 });
 new ResizeObserver(() => {
-  const rect = $("canvas").parentElement.getBoundingClientRect();
+  const rect = renderer.domElement.parentElement.getBoundingClientRect();
   renderer.setSize(rect.width, rect.height, false);
   camera.aspect = rect.width / rect.height;
   camera.updateProjectionMatrix();
-}).observe($("canvas").parentElement);
+}).observe(renderer.domElement.parentElement);
 await physics.initialize();
 cameraOptions();
 $("status").textContent = "Load a capture";
@@ -402,6 +430,7 @@ window.research = {
   physics,
   camera,
   renderer,
+  backend,
   get sdk() {
     return sdk;
   },

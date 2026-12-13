@@ -6,7 +6,13 @@
     <title>Evercoast · MuJoCo camera observations</title>
     <link rel="stylesheet" href="style.css" />
     <script type="importmap">
-      { "imports": { "three": "./vendor/three.module.js" } }
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/webgpu": "./vendor/three.webgpu.js",
+          "three/tsl": "./vendor/three.tsl.js"
+        }
+      }
     </script>
   </head>
   <body class="camera-mode">
@@ -133,6 +139,8 @@
           <dd id="simTime">0.000 s</dd>
           <dt>Capture format</dt>
           <dd id="format">—</dd>
+          <dt>Renderer</dt>
+          <dd id="renderer">—</dd>
         </dl>
         <p class="note">
           Capture geometry is visual-only. Contacts use the MuJoCo model. PLY

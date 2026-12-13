@@ -17,6 +17,8 @@ Open:
 
 Select **Load sample sequence**. The browser libraries, decoder workers, Evercoast Studio logo, and synthetic datasets are included. No Node installation or build is needed to run the downloaded apps.
 
+The apps render with WebGPU where the browser has a WebGPU adapter, and with WebGL 2 otherwise. The renderer in use is shown in the side panel. Add `?renderer=webgl` to the URL to use WebGL 2 anyway, e.g. for voxel ECZ content, which the WebSDK only plays with WebGL.
+
 To use your data:
 
 - **ECZ:** enter an HTTP(S) URL that permits browser access and select **Load ECZ**.

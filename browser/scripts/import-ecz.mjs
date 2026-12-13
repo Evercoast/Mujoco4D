@@ -87,7 +87,10 @@ try {
   page.on("console", (msg) => {
     if (msg.type() === "error") console.error("Browser:", msg.text());
   });
-  await page.goto(`http://127.0.0.1:${server.address().port}/browser/`);
+  // Snapshots do not depend on the renderer; WebGL avoids unreliable headless WebGPU.
+  await page.goto(
+    `http://127.0.0.1:${server.address().port}/browser/?renderer=webgl`
+  );
   await page.waitForFunction(() => window.research?.ready);
   if (a["worker-root"]) await page.fill("#workerRoot", a["worker-root"]);
   await page.evaluate(

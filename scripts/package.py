@@ -25,6 +25,7 @@ required = [
     "browser/vendor/mujoco.wasm",
     "browser/vendor/MUJOCO-LICENSE",
     "browser/vendor/three.core.js",
+    "browser/vendor/three.webgpu.js",
     "browser/vendor/workers/manifest.json",
     f"dist/volumetric_mujoco-{version}-py3-none-any.whl",
     f"dist/volumetric_mujoco-{version}.tar.gz",
