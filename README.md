@@ -15,16 +15,16 @@ Open:
 - **Capture workbench:** http://127.0.0.1:4173/browser/
 - **Camera observations:** http://127.0.0.1:4173/browser/camera.html
 
-Select **Load sample sequence**. The browser libraries, decoder workers, Evercoast Studio logo, and synthetic datasets are included. No Node installation or build is needed to run the downloaded apps.
+Select **Add capture…**, then **Add sample sequence**. The browser libraries, decoder workers, Evercoast Studio logo, and synthetic datasets are included. No Node installation or build is needed to run the downloaded apps.
 
 The apps render with WebGPU where the browser has a WebGPU adapter, and with WebGL 2 otherwise. The renderer in use is shown in the side panel. Add `?renderer=webgl` to the URL to use WebGL 2 anyway, e.g. for voxel ECZ content, which the WebSDK only plays with WebGL.
 
 To use your data:
 
-- **ECZ:** choose a local `.ecz` file, drop one anywhere on the window, or enter an HTTP(S) URL that permits browser access and select **Load ECZ**. Local files are read in parts as they play, not loaded into memory.
-- **PLY sequence:** select the frame files and set FPS, or load a sequence manifest with explicit timestamps.
+- **Captures:** select **Add capture…**, then choose files, drop them on the dialog or anywhere in the window, or enter a URL. Each `.ecz` file becomes a capture; `.ply` / `.vframe` files chosen or dropped together become one sequence at the dialog's frame rate. A URL names an ECZ that permits browser access, or a sequence manifest (`.json`) with explicit timestamps. Local ECZ files are read in parts as they play, not loaded into memory.
+- **Scene:** the side panel lists the MuJoCo model and every capture. Captures play together on one timeline that runs to the longest one's end; shorter ones hold their last frame. The loop button plays the timeline, and the simulation with it, again from the start. Select a capture to place it or export its frame, use its checkbox to hide it, and × to remove it. The selected capture has a gizmo in the view: drag it to move, rotate or scale the capture (**Move** / **Rotate** / **Scale**, or W / E / R), or type its position, rotation and scale. Scale stays uniform. Click the selected capture again, or press Esc, to deselect it and hide the gizmo. With WebGPU, the splats of all ECZ captures are sorted together, so overlapping captures blend correctly; with WebGL, and for PLY sequences, each capture is sorted by itself and captures are ordered as whole objects.
 - **MuJoCo model:** select its folder, select the entry XML, and select **Load model**.
-- Set source axis, scale and placement. Use a model camera to save RGB and calibration metadata.
+- Set the source up axis, then place each capture. Use a model camera to save RGB and calibration metadata; the gizmo isn't drawn in saved images.
 
 All samples use dark neutral styling and factual controls. The logo is copied from Evercoast Studio.
 
@@ -79,7 +79,7 @@ node scripts/import-ecz.mjs --url 'https://your-host/capture.ecz' \
   --output ../output/capture --frames 30
 ```
 
-The importer calls the bundled WebSDK's public `player.snapshotGaussianFrame()` API. It verifies source-frame IDs and writes normalized frames with full decoded spherical harmonics through degree 3, hashes, and a sequence manifest. Python can then use the exported directory offline. Existing Chrome can be selected with `--chrome /path/to/chrome`. To import a local capture, serve its folder with byte ranges and CORS, e.g. `python3 scripts/serve.py --directory /path/to/captures --port 8000 --cors`, and pass `--url http://127.0.0.1:8000/capture.ecz`.
+The importer calls the bundled WebSDK's public `player.snapshotGaussianFrame()` API. It verifies source-frame IDs and writes normalized frames with full decoded spherical harmonics through degree 3, hashes, and a sequence manifest. Python can then use the exported directory offline. Existing Chrome can be selected with `--chrome /path/to/chrome`, and other decoder workers with `--worker-root URL`. The apps take the same setting as `?workerRoot=URL`; by default they use the bundled workers. To import a local capture, serve its folder with byte ranges and CORS, e.g. `python3 scripts/serve.py --directory /path/to/captures --port 8000 --cors`, and pass `--url http://127.0.0.1:8000/capture.ecz`.
 
 ECZ decoding remains in the proprietary codec. PLY ingestion works independently of Evercoast decoding libraries or services. No customer data is included in this download.
 

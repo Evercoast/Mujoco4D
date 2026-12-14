@@ -68,6 +68,171 @@ canvas {
   border: 1px solid #444;
   border-radius: 4px;
 }
+.tree,
+.tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tree {
+  margin: 4px 0 12px;
+  font-size: 14px;
+}
+.tree-root > ul {
+  margin: 6px 0 0 6px;
+  padding-left: 10px;
+  border-left: 1px solid #424242;
+}
+.node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+.node input[type="checkbox"] {
+  margin: 0;
+  accent-color: #ccc;
+  flex: none;
+}
+.node-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  margin: 0;
+  padding: 5px 7px;
+  background: none;
+  border-color: transparent;
+}
+span.node-name {
+  color: #c9c9c9;
+}
+.node-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node-name small {
+  color: #9a9a9a;
+  font-size: 12px;
+}
+.node.selected .node-name {
+  background: #333;
+  border-color: #666;
+}
+.node-remove {
+  flex: none;
+  margin: 0;
+  padding: 2px 9px;
+  background: none;
+  border-color: transparent;
+  font-size: 16px;
+}
+.gizmo-modes {
+  display: flex;
+  margin: 4px 0 8px;
+}
+.gizmo-modes button {
+  flex: 1;
+  margin: 0;
+  border-radius: 0;
+}
+.gizmo-modes button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.gizmo-modes button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.gizmo-modes button + button {
+  border-left: 0;
+}
+.gizmo-modes button[aria-pressed="true"] {
+  background: #555;
+  border-color: #888;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+label.check input {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  accent-color: #ccc;
+}
+.row-label {
+  margin: 4px 0 -4px;
+  font-size: 14px;
+  color: #c9c9c9;
+}
+.hint {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: #aaa;
+  overflow-wrap: anywhere;
+}
+fieldset:disabled {
+  opacity: 0.6;
+}
+dialog {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 18px;
+  border: 1px solid #555;
+  border-radius: 6px;
+  background: #1b1b1b;
+  color: #e5e5e5;
+}
+dialog::backdrop {
+  background: #000a;
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.dialog-head h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+.dialog-head button {
+  margin: 0;
+  padding: 2px 10px;
+  font-size: 18px;
+}
+.dropzone {
+  border: 2px dashed #555;
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.dropzone.active {
+  border-color: #ddd;
+  background: #262626;
+}
+.dropzone p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #c9c9c9;
+}
+.dialog-foot {
+  border-top: 1px solid #363636;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+#addError {
+  color: #ffb5b5;
+  font-size: 14px;
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+#addError:empty {
+  display: none;
+}
 #dropHint {
   position: fixed;
   inset: 0;
@@ -95,6 +260,28 @@ canvas {
   background: #171717ed;
   border-top: 1px solid #3a3a3a;
 }
+.transport button.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 38px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+.transport button.icon svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+#play[data-state="paused"] .pause-icon,
+#play[data-state="playing"] .play-icon {
+  display: none;
+}
+#loop[aria-pressed="true"] {
+  background: #555;
+  border-color: #aaa;
+}
 #timeline {
   flex: 1;
   min-width: 40px;
@@ -110,6 +297,8 @@ aside {
   border-left: 1px solid #363636;
 }
 fieldset {
+  /* Fieldsets default to min-content width, which long capture names would widen past the panel. */
+  min-width: 0;
   border: 1px solid #424242;
   border-radius: 5px;
   padding: 12px;

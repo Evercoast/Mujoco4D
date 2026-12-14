@@ -35,6 +35,7 @@ for (const [source, target] of [
   ["three/build/three.webgpu.js", "three.webgpu.js"],
   ["three/build/three.tsl.js", "three.tsl.js"],
   ["three/examples/jsm/controls/OrbitControls.js", "OrbitControls.js"],
+  ["three/examples/jsm/controls/TransformControls.js", "TransformControls.js"],
   ["three/LICENSE", "THREE-LICENSE"],
   ["@mujoco/mujoco/mujoco.js", "mujoco.js"],
   ["@mujoco/mujoco/mujoco.wasm", "mujoco.wasm"],

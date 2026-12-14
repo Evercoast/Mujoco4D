@@ -34,9 +34,28 @@
         <div id="status" role="status">Initializing MuJoCo</div>
         <div id="dropHint" hidden>Drop an ECZ file to load it</div>
         <div class="transport">
-          <button id="play" disabled>Play</button
-          ><button id="step" disabled>Next frame</button
-          ><button id="reset">Reset</button
+          <button
+            id="play"
+            class="icon"
+            aria-label="Play"
+            title="Play"
+            data-state="paused"
+            disabled
+          >
+            <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg
+            ><svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z" /></svg></button
+          ><button id="step" class="icon" aria-label="Next frame" title="Next frame" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l9-7zm10 0h2v14h-2z" /></svg></button
+          ><button id="reset" class="icon" aria-label="Reset" title="Reset to the start">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L7 6l5 4.5V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" /></svg></button
+          ><button
+            id="loop"
+            class="icon"
+            aria-label="Loop"
+            title="Loop"
+            aria-pressed="false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z" /></svg></button
           ><input
             id="timeline"
             type="range"
@@ -50,44 +69,26 @@
       </section>
       <aside>
         <fieldset>
-          <legend>Capture source</legend>
-          <label
-            >ECZ URL<input
-              id="eczUrl"
-              type="url"
-              placeholder="https://…/capture.ecz" /></label
-          ><label
-            >Decoder worker root<input
-              id="workerRoot"
-              value="./vendor/workers/" /></label
-          ><button id="loadEcz">Load ECZ</button
-          ><label
-            >ECZ file (or drop one on the window)<input
-              id="eczFile"
-              type="file"
-              accept=".ecz" /></label
-          ><label
-            >PLY / vframe files<input
-              id="plyFiles"
-              type="file"
-              accept=".ply,.vframe"
-              multiple /></label
-          ><label
-            >Frame rate<input
-              id="fps"
-              type="number"
-              min=".001"
-              step=".001"
-              value="30" /></label
-          ><label
-            >Sequence manifest URL<input
-              id="manifestUrl"
-              value="../examples/gaussians/sequence.json" /></label
-          ><button id="loadManifest">Load manifest</button
-          ><button id="loadDemo">Load sample sequence</button>
+          <legend>Scene</legend>
+          <ul id="sceneTree" class="tree" aria-label="Scene graph"></ul>
+          <button id="addCapture">Add capture…</button>
         </fieldset>
-        <fieldset>
+        <fieldset id="placement" disabled>
           <legend>Capture placement</legend>
+          <p id="placementTarget" class="hint">Select a capture in the scene</p>
+          <div class="gizmo-modes" role="group" aria-label="Gizmo mode">
+            <button data-gizmo="translate" aria-pressed="true" title="Move (W)">
+              Move</button
+            ><button data-gizmo="rotate" aria-pressed="false" title="Rotate (E)">
+              Rotate</button
+            ><button data-gizmo="scale" aria-pressed="false" title="Scale (R)">
+              Scale
+            </button>
+          </div>
+          <label class="check"
+            ><input id="gizmoLocal" type="checkbox" /> Gizmo uses the capture's
+            axes</label
+          >
           <label
             >Source up axis<select id="up">
               <option value="z">Z</option>
@@ -101,10 +102,17 @@
               step=".01"
               value="1"
           /></label>
-          <div class="xyz">
+          <p class="row-label" id="positionLabel">Position (m)</p>
+          <div class="xyz" role="group" aria-labelledby="positionLabel">
             <label>X<input id="tx" type="number" value="0" step=".1" /></label
             ><label>Y<input id="ty" type="number" value="0" step=".1" /></label
             ><label>Z<input id="tz" type="number" value="0" step=".1" /></label>
+          </div>
+          <p class="row-label" id="rotationLabel">Rotation (°)</p>
+          <div class="xyz" role="group" aria-labelledby="rotationLabel">
+            <label>X<input id="rx" type="number" value="0" step="5" /></label
+            ><label>Y<input id="ry" type="number" value="0" step="5" /></label
+            ><label>Z<input id="rz" type="number" value="0" step="5" /></label>
           </div>
           <button id="exportManifest">Export placement manifest</button>
         </fieldset>
@@ -156,6 +164,41 @@
         <p id="error" role="alert"></p>
       </aside>
     </main>
+    <dialog id="addDialog" aria-labelledby="addTitle">
+      <div class="dialog-head">
+        <h2 id="addTitle">Add capture</h2>
+        <button id="closeAdd" aria-label="Close">×</button>
+      </div>
+      <section id="dropZone" class="dropzone">
+        <p>Drop .ecz, .ply or .vframe files here, anywhere in the window</p>
+        <button id="chooseFiles">Choose files…</button>
+        <input id="assetFiles" type="file" accept=".ecz,.ply,.vframe" multiple hidden />
+        <label
+          >Frame rate of .ply / .vframe frames<input
+            id="fps"
+            type="number"
+            min=".001"
+            step=".001"
+            value="30"
+        /></label>
+      </section>
+      <form id="urlForm">
+        <label
+          >URL of an ECZ, or of a sequence manifest (.json)<input
+            id="assetUrl"
+            type="text"
+            inputmode="url"
+            spellcheck="false"
+            required
+            placeholder="https://…/capture.ecz"
+        /></label>
+        <button>Add from URL</button>
+      </form>
+      <div class="dialog-foot">
+        <button id="addSample">Add sample sequence</button>
+      </div>
+      <p id="addError" role="alert"></p>
+    </dialog>
     <script type="module" src="src/app.js"></script>
   </body>
 </html>

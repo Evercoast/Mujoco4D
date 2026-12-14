@@ -20,6 +20,14 @@ scene.add(await capture.open(fileInput.files[0]));
 
 The adapter opens it by a name ending in `.ecz` and resolves the SDK's requests to a `blob:` URL with the public `resolveRequest` open option, so the player reads byte ranges of the file as it plays. The URL is revoked by `close()`. Checked in Chrome with Gaussian splat ECZ captures, on WebGPU and WebGL 2. Not validated: mesh and voxel ECZ content (a mesh's texture video is not covered by `resolveRequest`), and other browsers' range support for `blob:` URLs.
 
+To play several captures, share one render system between them. With WebGPU the SDK then sorts the splats of all of them together, so overlapping captures blend in the right order; with WebGL each capture is still drawn by itself. The sample apps do this for every ECZ capture in the scene:
+
+```js
+const renderSystem = WebSdkCapture.createRenderSystem(renderer); // a promise; the constructor accepts it
+const person = new WebSdkCapture(renderSystem);
+const room = new WebSdkCapture(renderSystem);
+```
+
 Call `capture.update()` in the host animation loop. Remove the mesh from the scene before closing the player. The caller owns rendering, camera, simulation state and time.
 
 Snapshot contract version 1 owns all arrays: they remain valid after seeking or closing. Covariance is `[xx,xy,xz,yy,yz,zz]`, with standard Gaussian variance. SH is splat-major, coefficient-major RGB, including DC, in the standard 3DGS real basis. Coordinates are local to the capture, before the mesh transform. Finish seeking before export. The frame showing at the call is converted in the `gaussian_snapshot` worker (served from the configured worker root), so playback may continue meanwhile; `exportEczFrame` checks the result against the frame that was showing when it was called.

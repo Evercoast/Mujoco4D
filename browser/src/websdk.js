@@ -1,10 +1,24 @@
 // Public WebSDK playback adapter; the caller owns the renderer, scene and physics clock.
+const defaultModuleUrl = new URL("../vendor/evercoast-three.js", import.meta.url)
+  .href;
 export class WebSdkCapture {
+  // A render system to share between captures: with WebGPU the SDK sorts the splats of all the captures of one
+  // render system together, so overlapping captures blend in the right order. Pass it, or a promise of it, to
+  // the constructor in place of the renderer.
+  static async createRenderSystem(
+    renderer,
+    options = {},
+    moduleUrl = defaultModuleUrl
+  ) {
+    const sdk = await import(moduleUrl);
+    return new sdk.EvercoastThreeJSRenderSystem(renderer, options);
+  }
+  // renderer: a three.js renderer, or an EvercoastThreeJSRenderSystem (or a promise of one).
   constructor(
     renderer,
     {
       workerRoot = new URL("../vendor/workers/", import.meta.url).href,
-      moduleUrl = new URL("../vendor/evercoast-three.js", import.meta.url).href,
+      moduleUrl = defaultModuleUrl,
     } = {}
   ) {
     this.renderer = renderer;
@@ -29,7 +43,7 @@ export class WebSdkCapture {
     const config = new sdk.PlayerApiConfig();
     config.maxFramerate = 120;
     config.root = new URL(this.workerRoot, document.baseURI).href;
-    this.player = sdk.createPlayerApi(this.renderer, config);
+    this.player = sdk.createPlayerApi(await this.renderer, config);
     this.player.loop = false;
     this.player.muted = true;
     this.error = null;
