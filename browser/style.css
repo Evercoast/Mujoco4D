@@ -68,6 +68,21 @@ canvas {
   border: 1px solid #444;
   border-radius: 4px;
 }
+#dropHint {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: #111c;
+  outline: 2px dashed #888;
+  outline-offset: -16px;
+  pointer-events: none;
+}
+#dropHint[hidden] {
+  display: none;
+}
 .transport {
   position: absolute;
   bottom: 0;

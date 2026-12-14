@@ -62,16 +62,25 @@ let sequence = null,
   time = 0,
   index = -1,
   pending = false,
+  // The timeline is being dragged, or a seek is queued or running: the loop leaves the slider alone.
+  scrubbing = false,
+  seekQueue = null,
+  seekTarget = null,
   generation = 0,
   lastNow = 0,
   lastError = null,
   manifestTransform = null;
 const duration = () => sdk?.player?.duration ?? sequence?.duration ?? 0;
+const lastTime = () => Math.max(0, duration() - 1e-8);
+function setPlaying(value) {
+  playing = value;
+  $("play").textContent = value ? "Pause" : "Play";
+  if (!value) sdk?.player?.pause();
+}
 function error(e) {
   lastError = e;
   $("error").textContent = e.message ?? String(e);
-  playing = false;
-  $("play").textContent = "Play";
+  setPlaying(false);
   $("status").textContent = "Error";
   console.error(e);
 }
@@ -86,7 +95,8 @@ const action = (fn) => async () => {
 };
 function closeCapture() {
   generation++;
-  playing = false;
+  setPlaying(false);
+  seekTarget = null;
   if (sdk?.mesh) scene.remove(sdk.mesh);
   sdk?.close();
   sdk = null;
@@ -96,7 +106,6 @@ function closeCapture() {
   index = -1;
   time = 0;
   manifestTransform = null;
-  $("play").textContent = "Play";
 }
 function placement() {
   const scale = Number($("scale").value),
@@ -133,7 +142,7 @@ function resetPlacement(up = "z") {
 function ready() {
   time = 0;
   physics.reset();
-  $("timeline").max = Math.max(0, duration() - 1e-8);
+  $("timeline").max = lastTime();
   $("play").disabled = $("step").disabled = false;
   $("status").textContent = "Ready";
 }
@@ -146,7 +155,8 @@ async function openSequence(value) {
   await seek(0);
   $("format").textContent = "PLY / normalized frames";
 }
-async function openEcz(url) {
+// ecz: an HTTP(S) URL, or a local File from the file input or a drop.
+async function openEcz(ecz) {
   closeCapture();
   const source = new WebSdkCapture(renderer, {
     workerRoot: $("workerRoot").value,
@@ -154,26 +164,60 @@ async function openEcz(url) {
   sdk = source;
   try {
     $("status").textContent = "Loading ECZ";
-    const mesh = await source.open(url);
+    const mesh = await source.open(ecz);
+    // Another capture was opened while this one loaded. Close the player this open went on to create.
+    if (sdk !== source) return source.close();
     scene.add(mesh);
     resetPlacement("y");
     ready();
     $("format").textContent = "ECZ / WebSDK " + source.version;
   } catch (e) {
     source.close();
+    if (sdk !== source) return;
     sdk = null;
     throw e;
   }
+}
+function eczFile(files) {
+  const list = Array.from(files ?? []);
+  if (list.length !== 1 || !/\.ecz$/i.test(list[0].name))
+    throw Error("Choose or drop a single .ecz file");
+  return list[0];
+}
+// Seeks one at a time, to the latest time asked for: the timeline asks on every move of a drag, and an ECZ
+// seek waits for its exact frame, so overlapping seeks would wait on frames that are no longer wanted.
+function requestSeek(t) {
+  seekTarget = t;
+  // Show the time asked for now: the loop leaves the slider alone until the seek is done.
+  $("timeline").value = t;
+  seekQueue ??= (async () => {
+    try {
+      while (seekTarget !== null) {
+        const next = seekTarget;
+        seekTarget = null;
+        await seek(next);
+      }
+    } finally {
+      seekQueue = null;
+    }
+  })();
+  return seekQueue;
 }
 async function seek(t) {
   if (!Number.isFinite(t) || t < 0 || t >= duration())
     throw Error("Time outside capture duration");
   const gen = generation;
-  playing = false;
-  sdk?.player?.pause();
-  $("play").textContent = "Play";
-  if (sdk) await sdk.seek(t);
-  else if (sequence) {
+  setPlaying(false);
+  if (sdk) {
+    try {
+      await sdk.seek(t);
+    } catch (e) {
+      // The capture was closed or replaced while seeking.
+      if (gen !== generation) return;
+      throw e;
+    }
+    if (gen !== generation) return;
+  } else if (sequence) {
     const i = sequence.indexAt(t);
     const f = await sequence.frame(i);
     if (gen !== generation) return;
@@ -195,7 +239,7 @@ function draw() {
 function updateLabels() {
   $("time").textContent = time.toFixed(3) + " s";
   $("simTime").textContent = physics.data.time.toFixed(3) + " s";
-  $("timeline").value = time;
+  if (!scrubbing && !seekQueue) $("timeline").value = time;
   $("frame").textContent =
     sdk?.player?.currentFrameNumber ?? sequence?.frames[index]?.id ?? "—";
   $("count").textContent = (
@@ -250,6 +294,43 @@ function cameraMetadata() {
   };
 }
 $("loadEcz").onclick = action(() => openEcz($("eczUrl").value));
+$("eczFile").onchange = action(async () => {
+  const file = eczFile($("eczFile").files);
+  // Cleared so choosing the same file again reloads it.
+  $("eczFile").value = "";
+  await openEcz(file);
+});
+// Drop an ECZ file anywhere in the window. Drops onto the other file inputs keep their native behaviour.
+let dragDepth = 0;
+const fileDrag = (e) =>
+  e.dataTransfer?.types.includes("Files") &&
+  !(e.target instanceof HTMLInputElement && e.target.type === "file");
+const dropHint = (show) => ($("dropHint").hidden = !show);
+addEventListener("dragenter", (e) => {
+  if (!fileDrag(e)) return;
+  e.preventDefault();
+  dragDepth++;
+  dropHint(true);
+});
+addEventListener("dragleave", (e) => {
+  if (!fileDrag(e) || --dragDepth > 0) return;
+  dragDepth = 0;
+  dropHint(false);
+});
+addEventListener("dragover", (e) => {
+  if (!fileDrag(e)) return;
+  // Without this the browser opens a dropped file in place of the app.
+  e.preventDefault();
+  e.dataTransfer.dropEffect = "copy";
+});
+addEventListener("drop", (e) => {
+  dragDepth = 0;
+  dropHint(false);
+  if (!fileDrag(e)) return;
+  e.preventDefault();
+  const files = e.dataTransfer.files;
+  action(() => openEcz(eczFile(files)))();
+});
 $("loadManifest").onclick = action(async () =>
   openSequence(await PlySequence.fromManifest($("manifestUrl").value))
 );
@@ -264,26 +345,32 @@ $("plyFiles").onchange = action(() =>
   )
 );
 $("play").onclick = action(async () => {
-  playing = !playing;
-  if (sdk) {
-    if (playing) await sdk.player.play();
-    else sdk.player.pause();
-  }
-  $("play").textContent = playing ? "Pause" : "Play";
+  if (playing) return setPlaying(false);
+  await seekQueue;
+  // Play from the start once the end is reached.
+  if (time >= lastTime() - 1e-7) await requestSeek(0);
+  setPlaying(true);
+  if (sdk) await sdk.player.play();
 });
 $("step").onclick = action(() =>
-  seek(
+  requestSeek(
     Math.min(
-      duration() - 1e-8,
+      lastTime(),
       time + 1 / (sdk?.player?.originalFrameRate ?? Number($("fps").value))
     )
   )
 );
 $("reset").onclick = action(async () => {
   physics.reset();
-  if (duration()) await seek(0);
+  if (duration()) await requestSeek(0);
 });
-$("timeline").onchange = action(() => seek(Number($("timeline").value)));
+// Seek as the timeline is dragged, clicked or moved with the keyboard, not only once it's released.
+$("timeline").oninput = action(() =>
+  requestSeek(Number($("timeline").value))
+);
+$("timeline").addEventListener("pointerdown", () => (scrubbing = true));
+for (const type of ["pointerup", "pointercancel"])
+  addEventListener(type, () => (scrubbing = false));
 for (const id of ["up", "scale", "tx", "ty", "tz"])
   $(id).onchange = action(placement);
 $("camera").onchange = () => {
@@ -299,7 +386,7 @@ $("modelFiles").onchange = () => {
   );
 };
 $("loadModel").onclick = action(async () => {
-  playing = false;
+  setPlaying(false);
   const files = await Promise.all(
     Array.from($("modelFiles").files).map(async (f) => [
       f.webkitRelativePath,
@@ -383,8 +470,19 @@ renderer.setAnimationLoop((now) => {
   try {
     if (sdk?.player) {
       sdk.update();
-      time = sdk.player.currentTime || 0;
-      if (sdk.player.isEnded || time >= duration()) playing = false;
+      const player = sdk.player;
+      // The player's time is followed while it plays; paused, the time is the one last sought.
+      if (playing) time = Math.min(player.currentTime || 0, lastTime());
+      // The SDK stops at its last frame, up to a frame before its duration: show the end.
+      if (
+        playing &&
+        !player.isPlaying &&
+        !player.isSeeking &&
+        player.currentTime >= duration() - 1.5 / player.originalFrameRate
+      ) {
+        time = lastTime();
+        setPlaying(false);
+      }
     }
     if (sequence && playing && !pending) {
       const next = Math.min(duration() - 1e-8, time + dt),
@@ -403,10 +501,7 @@ renderer.setAnimationLoop((now) => {
           .catch(error)
           .finally(() => (pending = false));
       } else time = next;
-      if (time >= duration() - 1e-7) {
-        playing = false;
-        $("play").textContent = "Play";
-      }
+      if (time >= lastTime() - 1e-7) setPlaying(false);
     }
     const synced = physics.advance(time);
     if (!lastError)
@@ -426,7 +521,7 @@ renderer.setAnimationLoop((now) => {
 window.research = {
   openEcz,
   openSequence,
-  seek,
+  seek: requestSeek,
   physics,
   camera,
   renderer,

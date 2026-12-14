@@ -32,6 +32,7 @@
           aria-label="MuJoCo scene and volumetric capture"
         ></canvas>
         <div id="status" role="status">Initializing MuJoCo</div>
+        <div id="dropHint" hidden>Drop an ECZ file to load it</div>
         <div class="transport">
           <button id="play" disabled>Play</button
           ><button id="step" disabled>Next frame</button
@@ -41,7 +42,7 @@
             type="range"
             min="0"
             max="1"
-            step=".001"
+            step="any"
             value="0"
             aria-label="Capture time"
           /><output id="time">0.000 s</output>
@@ -60,6 +61,11 @@
               id="workerRoot"
               value="./vendor/workers/" /></label
           ><button id="loadEcz">Load ECZ</button
+          ><label
+            >ECZ file (or drop one on the window)<input
+              id="eczFile"
+              type="file"
+              accept=".ecz" /></label
           ><label
             >PLY / vframe files<input
               id="plyFiles"

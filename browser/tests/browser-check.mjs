@@ -31,8 +31,57 @@ try {
     () =>
       research.sequence && document.querySelector("#frame").textContent === "0"
   );
+  // Plays to the end and again from the start, then seeks with the timeline and to the last frame. lastFrame
+  // returns the source frame ID the capture ends on.
+  const checkTransport = async (lastFrame) => {
+    const state = () =>
+      page.evaluate(() => {
+        const t = document.querySelector("#timeline");
+        return {
+          at: Number(t.value) / Number(t.max),
+          button: document.querySelector("#play").textContent,
+        };
+      });
+    await page.click("#play");
+    await page.waitForFunction(
+      () => {
+        const t = document.querySelector("#timeline");
+        return (
+          t.value === t.max &&
+          document.querySelector("#play").textContent === "Play"
+        );
+      },
+      null,
+      { timeout: 60000 }
+    );
+    await page.click("#play");
+    await page.waitForFunction(() => {
+      const t = document.querySelector("#timeline");
+      return (
+        Number(t.value) < Number(t.max) / 2 &&
+        document.querySelector("#play").textContent === "Pause"
+      );
+    });
+    // Click the middle of the timeline while playing, holding the button across rendered frames as a person
+    // does: the frames drawn meanwhile must not undo the click.
+    const box = await page.locator("#timeline").boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const clicked = await state();
+    assert.equal(clicked.button, "Play");
+    assert.ok(Math.abs(clicked.at - 0.5) < 0.05, `timeline at ${clicked.at}`);
+    await page.evaluate(() =>
+      research.seek(Number(document.querySelector("#timeline").max))
+    );
+    assert.equal(await page.locator("#frame").textContent(), await lastFrame());
+    assert.equal((await state()).at, 1);
+  };
   await page.evaluate(() => research.seek(0.2));
   assert.equal(await page.locator("#frame").textContent(), "6");
+  await checkTransport(async () => "11");
   await page.evaluate(() => research.seek(0));
   assert.equal(await page.locator("#frame").textContent(), "0");
   await page.selectOption("#camera", "0");
@@ -69,6 +118,71 @@ try {
     );
   }, xml);
   assert.equal(await page.evaluate(() => research.physics.model.ngeom), 1);
+  // ECZ_FILE=/path/to/capture.ecz also checks local ECZ loading, from the file input and by drop.
+  if (process.env.ECZ_FILE) {
+    const eczLoaded = async () => {
+      await page.waitForFunction(
+        () =>
+          // The mesh is added to the scene once the opened capture is ready.
+          research.sdk?.mesh?.parent && research.sdk.player.duration > 0,
+        null,
+        { timeout: 60000 }
+      );
+      const end = await page.evaluate(() => research.sdk.player.duration);
+      await page.evaluate((t) => research.seek(t), end * 0.75);
+      assert.equal(await page.locator("#error").textContent(), "");
+    };
+    await page.setInputFiles("#eczFile", process.env.ECZ_FILE);
+    await eczLoaded();
+    await checkTransport(() =>
+      page.evaluate(() => {
+        const p = research.sdk.player;
+        return String(
+          p.originalFrameRange.start +
+            Math.round(p.duration * p.originalFrameRate) -
+            1
+        );
+      })
+    );
+    // Drop the file on the canvas: a File can't be put in a DataTransfer from outside the page, so stage it
+    // in a detached file input.
+    await page.evaluate(() => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.id = "dropSource";
+      input.hidden = true;
+      document.body.append(input);
+    });
+    const drop = async (path) => {
+      await page.setInputFiles("#dropSource", path);
+      await page.evaluate(() => {
+        const data = new DataTransfer();
+        data.items.add(document.querySelector("#dropSource").files[0]);
+        const canvas = document.querySelector("#canvas");
+        for (const type of ["dragenter", "dragover"])
+          canvas.dispatchEvent(
+            new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true })
+          );
+        if (document.querySelector("#dropHint").hidden)
+          throw Error("Drop hint not shown");
+        const dropped = new DragEvent("drop", {
+          dataTransfer: data,
+          bubbles: true,
+          cancelable: true,
+        });
+        canvas.dispatchEvent(dropped);
+        if (!dropped.defaultPrevented) throw Error("Drop not handled");
+        if (!document.querySelector("#dropHint").hidden)
+          throw Error("Drop hint not hidden");
+      });
+    };
+    await drop("../examples/points/frame_0000.ply");
+    assert.match(await page.locator("#error").textContent(), /single \.ecz/);
+    await drop(process.env.ECZ_FILE);
+    await eczLoaded();
+    await page.evaluate(() => document.querySelector("#dropSource").remove());
+  }
+  assert.deepEqual(errors, []);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(
     await page.evaluate(
@@ -80,7 +194,8 @@ try {
   await page.waitForFunction(() => window.research?.ready);
   assert.equal(await page.inputValue("#camera"), "0");
   console.log(
-    `Browser checks passed with ${backend}: three PLY kinds, seek/restart, camera calibration, two sample pages.`
+    `Browser checks passed with ${backend}: three PLY kinds, seek/restart, camera calibration, two sample pages, transport` +
+      (process.env.ECZ_FILE ? ", local ECZ file input and drop." : ".")
   );
 } finally {
   await browser.close();

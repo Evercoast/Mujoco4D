@@ -21,7 +21,7 @@ The apps render with WebGPU where the browser has a WebGPU adapter, and with Web
 
 To use your data:
 
-- **ECZ:** enter an HTTP(S) URL that permits browser access and select **Load ECZ**.
+- **ECZ:** choose a local `.ecz` file, drop one anywhere on the window, or enter an HTTP(S) URL that permits browser access and select **Load ECZ**. Local files are read in parts as they play, not loaded into memory.
 - **PLY sequence:** select the frame files and set FPS, or load a sequence manifest with explicit timestamps.
 - **MuJoCo model:** select its folder, select the entry XML, and select **Load model**.
 - Set source axis, scale and placement. Use a model camera to save RGB and calibration metadata.
